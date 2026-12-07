@@ -21,7 +21,7 @@ impl Note {
     pub const MIN: u8 = 0;
     pub const MAX: u8 = 127;
 
-    pub fn new(midi: u8) -> Self {
+    pub const fn new(midi: u8) -> Self {
         assert!(midi <= Self::MAX, "MIDI notes must be in 0..=127");
         Self { midi }
     }
@@ -95,7 +95,7 @@ impl FromStr for Note {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct BassString {
     pub name: &'static str,
     pub open_note: Note,
@@ -126,7 +126,7 @@ impl BassString {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct FretPosition {
     pub string: BassString,
     pub fret: u8,

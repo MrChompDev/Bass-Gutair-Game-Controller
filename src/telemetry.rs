@@ -34,15 +34,27 @@ pub struct LatencyTracker {
 
 impl LatencyTracker {
     pub fn new(window: usize) -> Self {
-        Self { samples: VecDeque::with_capacity(window.max(1)) }
+        Self {
+            samples: VecDeque::with_capacity(window.max(1)),
+        }
     }
 
-    pub fn record(&mut self, start: Instant, end: Instant, note: Note, action: &'static str) -> f64 {
+    pub fn record(
+        &mut self,
+        start: Instant,
+        end: Instant,
+        note: Note,
+        action: &'static str,
+    ) -> f64 {
         let milliseconds = end.saturating_duration_since(start).as_secs_f64() * 1000.0;
         if self.samples.len() == self.samples.capacity() {
             self.samples.pop_front();
         }
-        self.samples.push_back(LatencySample { milliseconds, note, action });
+        self.samples.push_back(LatencySample {
+            milliseconds,
+            note,
+            action,
+        });
         milliseconds
     }
 
@@ -55,7 +67,11 @@ impl LatencyTracker {
         if self.samples.is_empty() {
             return LatencySummary::default();
         }
-        let mut values: Vec<f64> = self.samples.iter().map(|sample| sample.milliseconds).collect();
+        let mut values: Vec<f64> = self
+            .samples
+            .iter()
+            .map(|sample| sample.milliseconds)
+            .collect();
         values.sort_by(f64::total_cmp);
         let sum: f64 = values.iter().sum();
         let average = sum / values.len() as f64;
@@ -63,7 +79,9 @@ impl LatencyTracker {
         LatencySummary {
             count: values.len(),
             avg_ms: Some(round(average)),
-            p95_ms: Some(round(values[((values.len() - 1) as f64 * 0.95).round() as usize])),
+            p95_ms: Some(round(
+                values[((values.len() - 1) as f64 * 0.95).round() as usize],
+            )),
             max_ms: Some(round(*values.last().unwrap())),
             min_ms: Some(round(values[0])),
             g0_pass_avg_100ms: average <= 100.0,
@@ -87,14 +105,22 @@ impl EventLogger {
         } else {
             None
         };
-        Ok(Self { file: Mutex::new(file) })
+        Ok(Self {
+            file: Mutex::new(file),
+        })
     }
 
     pub fn log<T: Serialize>(&self, event_type: &str, payload: &T) {
-        let Ok(mut guard) = self.file.lock() else { return; };
-        let Some(file) = guard.as_mut() else { return; };
-        let timestamp = SystemTime::now().duration_since(UNIX_EPOCH)
-            .unwrap_or_default().as_secs_f64();
+        let Ok(mut guard) = self.file.lock() else {
+            return;
+        };
+        let Some(file) = guard.as_mut() else {
+            return;
+        };
+        let timestamp = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_secs_f64();
         let row = serde_json::json!({ "ts": timestamp, "type": event_type, "payload": payload });
         if let Err(error) = writeln!(file, "{row}").and_then(|_| file.flush()) {
             log::warn!("failed to write telemetry: {error}");

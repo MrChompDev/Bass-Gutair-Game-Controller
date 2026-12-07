@@ -7,7 +7,6 @@ pub mod midi;
 pub mod music;
 pub mod runtime;
 pub mod telemetry;
-pub mod ui;
 
 pub use audio::{AudioCapture, NoteEvent, PitchConfig, PitchDetector};
 pub use config::{Profile, Settings};

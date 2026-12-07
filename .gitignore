@@ -1,4 +1,8 @@
-# Python
+# Rust
+/target/
+*.rs.bk
+
+# Python (legacy implementation)
 __pycache__/
 *.py[cod]
 *$py.class

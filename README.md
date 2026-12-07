@@ -1,175 +1,138 @@
-# Bass-Loaded (Working Title)
+# Bass-Loaded — Rust edition
 
-A bass guitar as a game controller. **Bass-Loaded** is a custom software hub that turns monophonic bass notes into keyboard/mouse events, reads e-kit pedals over MIDI for turning, and drives a pixel-shark mascot through the same event pipeline used for gameplay.
+Bass-Loaded turns a monophonic bass guitar into a keyboard/mouse controller. The native Rust application detects pitch, maps notes through per-game JSON profiles, reads MIDI pedals, publishes mascot events over WebSocket, and displays every note on a four-string, 24-fret bass board.
 
-> Status: **Pre-production / scaffold** (PRD Rev 5, 29 Nov 2026).  
-> This repo currently contains the file structure and design docs; implementation code is intentionally staged before being written to source files.
+The original Python implementation is preserved in `legacy/python/`; **Cargo is now the supported build and runtime path**.
 
----
+## Application features
 
-## What this project is
+- Live note name, frequency, cents deviation, confidence, and mapped action.
+- Standard bass tuning: **E1, A1, D2, G2**, frets **0–24**.
+- Every board cell shows its note name and string/fret location.
+- The detected note is highlighted, and all playable positions are listed.
+- Click any fret to preview its mapped input without a guitar.
+- Active profile mapping table and chromatic E1–G4 note directory.
+- Runtime switching between shipped JSON profiles.
+- Sustain-to-hold, onset-to-tap, short-pluck-tap/long-sustain-hold, and pedal mouse turning.
+- JSONL event logging and average/p95/min/max pluck-to-input latency summaries.
+- Safe dry-run mode when no input device or supported desktop injection backend is available.
 
-- **The product:** a working, re-mappable bass→keyboard input hub.
-- **The content:** a 6-video YouTube series documenting build, calibration, and 5 gameplay episodes.
-- **The hook:** the bass that plays the game also plays the mascot.
+## Prerequisites
 
-### Target games (series plan)
+- Rust **1.88 or newer** (`rustup update stable`).
+- Linux development packages for ALSA, udev, X11/XTest, and Wayland.
 
-| Episode | Game | Role | Linux status | Safety note |
-|---|---|---|---|---|
-| 1 | — | Build / hub demo | — | — |
-| 2 | Deadlock (Kelvin) | Calibration + first light | Proton (verify before shoot) | Bot Match + Sandbox only |
-| 3 | Team Fortress 2 | Public debut | Native Linux | Casual servers only |
-| 4 | Counter-Strike 2 | Headline act | Native Linux | Casual/community only, never ranked |
-| 5 | Marvel Rivals | Hero shooter | Proton (48h pre-shoot check) | Swap-ready with Ep. 6 |
-| 6 | The Finals | Closer | Proton (48h pre-shoot check) | Swap-ready with Ep. 5 |
-
-**Hard rule:** no ranked/competitive matchmaking in any game. No private Deadlock test build content. No anti-cheat risk-taking.
-
----
-
-## Core concept
-
-The bass produces one dominant pitch at a time, which maps cleanly to game input:
-
-- **Sustain = hold key**
-- **Pluck = tap key**
-- **Pitch = action** (mapped by note, not string+fret)
-
-All inputs feed one hub. The hub emits standard input events. Games and mascot never know the controller exists.
-
-```text
-USB mic callback -> aubio (note) -> event queue -> mapping engine -> key/mouse injector -> game
-   [C lib]             [C lib]          [thread boundary]              [X11 syscall]
-
-Same hub events -> WebSocket -> mascot host -> expression state
-```
-
----
-
-## Gear & roles (locked)
-
-| Gear | Role | Notes |
-|---|---|---|
-| Bass guitar | All keybinds: movement, shoot, abilities | Sustain=hold, pluck=tap; map by pitch |
-| Logitech ball mic | Bass capture for pitch detection | Wired USB, 48 kHz, ~15–30 cm from strings; high-pass ~80 Hz |
-| iPhone 16e | Camera feed (v1) | Optional tilt sensor deferred to Season 2 |
-| Kick pedal | Turn left | E-kit module -> USB MIDI; hold=turn, release=stop |
-| Hi-hat pedal | Turn right | Separate MIDI note number |
-| Volume knob | Discrete switch: pause/menu/toggle | Fully off = Esc; demoted from steering permanently |
-| Spare e-kit pads | Reaction triggers (Season 2 option) | MIDI note -> mascot expression |
-| Pixel shark mascot | On-camera expression layer | Beside creator, never as creator |
-
----
-
-## Software stack
-
-| Layer | Library | Purpose |
-|---|---|---|
-| Audio capture | `sounddevice` (PortAudio) | Wired USB mic capture at 48 kHz |
-| Pitch detection | `aubio` (YIN/autocorrelation) | Monophonic note -> note name |
-| MIDI input | `python-rtmidi` | Kick + hi-hat pedals; spare pads later |
-| Key/mouse injection | `python-xlib` | Key events / synthetic mouse-X turning |
-| Mascot bridge | `websockets` | Hub events -> mascot expression states |
-| Config | Per-game JSON profiles | Note->key tables, hold/tap thresholds, pedal bindings |
-| Config UI | Tkinter or simple local web page | Live keymap editing, profile switching |
-
-> **Platform note:** `python-xlib` targets X11. Wayland sessions will need a backend alternative (uinput/ydotool/portal strategy) behind the injector interface.
-
----
-
-## Repository layout
-
-```text
-.
-├── config/
-│   ├── settings.example.json        # Runtime settings template
-│   └── profiles/                    # Per-game note maps
-│       ├── default.json
-│       ├── deadlock_kelvin.json
-│       ├── tf2.json
-│       ├── cs2.json
-│       ├── marvel_rivals.json
-│       └── the_finals.json
-├── docs/
-│   ├── architecture.md              # Hot path, threading, safety rules
-│   ├── episode-runbook.md           # Episode pipeline, gates, shoot checklist
-│   └── kelvin-profile.md            # Episode 2 Deadlock/Kelvin build spec
-├── mascot/
-│   ├── assets/                      # SVG/PNG mascot states and background
-│   └── host/                        # PTube/Flood Tuber/adapter notes
-├── scripts/
-│   ├── audio_probe.py               # Verify mic device/levels
-│   ├── midi_probe.py                # Verify pedal MIDI notes
-│   └── latency_bench.py             # G0 pluck-to-key measurement
-├── src/bass_loaded/                 # Hub runtime (Python package)
-│   ├── audio/                       # Capture + pitch detection
-│   ├── midi/                        # Pedal reader
-│   ├── mapping/                     # Profile models + note->action engine
-│   ├── input/                       # Keyboard/mouse injection
-│   ├── mascot/                      # WebSocket bridge + event/state model
-│   ├── telemetry/                   # Latency tracker + JSONL logger
-│   └── ui/                          # Live config/HUD UI
-└── tests/                           # Unit/integration tests
-```
-
----
-
-## Planned setup
+For Fedora:
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate
-pip install -e .[dev]
-
-cp config/settings.example.json config/settings.json
-# Edit config/settings.json for your audio/MIDI devices
-
-# Probes before first run
-python scripts/audio_probe.py
-python scripts/midi_probe.py
-
-# Run hub
-bass-loaded --settings config/settings.json --profile config/profiles/deadlock_kelvin.json
+sudo dnf install alsa-lib-devel libudev-devel libX11-devel libXtst-devel wayland-devel
 ```
 
----
+For Ubuntu/Debian:
 
-## Progression gates
+```bash
+sudo apt install build-essential pkg-config libasound2-dev libudev-dev libx11-dev libxtst-dev libwayland-dev
+```
 
-No gate, no next episode.
+The GUI and audio stack compile against these system libraries. No Python environment or PortAudio installation is needed.
 
-| Gate | Requirement |
-|---|---|
-| **G0 — Bench** | End-to-end latency <=100 ms avg (75 ms target); wired path only; zero stuck keys; hot-path measurement logging in place |
-| **G1 — Deadlock bots** | Easy + medium Bot Match completed; zero false-trigger cascades; 3 clean matches; Kelvin profile finalised |
-| **G2 — TF2** | Casual server round completed clean |
-| **G3 — CS2** | Casual/community servers confirmed current; keymap settled; one full warm-up |
-| **G4 — Proton games** | Deadlock, Rivals, Finals launch-checked on machine within 48 h of each shoot |
-| **M0 — Mascot bench** | All 4 states import cleanly into host app with no cropping/offset; hub -> WebSocket -> mascot trigger latency unnoticeable in test capture |
+## Build and validate
 
----
+```bash
+cargo build --release
+cargo test
+cargo clippy --all-targets -- -D warnings
 
-## Content integrity rules
+# Validate the selected settings/profile without opening devices.
+cargo run --release -- --validate
 
-- **Public build only.** No private/exclusive Deadlock test build content.
-- **Ranked is off-limits.** Bots, Sandbox, casual/community only where synthetic input is involved.
-- **Patch churn is real.** Re-verify keybinds/modes before every Deadlock session.
-- **Crash discipline.** Bots until stability is proven; never live-match-test an unverified build.
-- **Faceless identity.** Mascot never speaks for or replaces the creator.
-- **Safety over spectacle.** Any anti-cheat event = full stop and reassess.
+# Enumerate audio input devices.
+cargo run --release -- --list-devices
+```
 
----
+## Run
 
-## Open decisions (before Week 1)
+```bash
+# Native GUI
+cargo run --release
 
-- [ ] Series name: *Bass-Loaded*, *Bass Cannon*, *Fret Fire*, *Low End Theory*
-- [ ] HUD overlay of live note->key output (strongly recommended)
-- [ ] Mascot host: PTube (plan A) vs Flood Tuber (fallback), confirmed during M0
-- [ ] Episode 2 framing: keep Deadlock as calibration episode vs promote live Standard match if bot content lands well
+# GUI with OS input injection disabled; fret clicks still exercise the mapper.
+cargo run --release -- --dry-run
 
----
+# Headless controller hub
+cargo run --release -- --no-ui
 
-## License / usage
+# Explicit settings and profile
+cargo run --release -- \
+  --settings config/settings.json \
+  --profile config/profiles/deadlock_kelvin.json
+```
 
-Internal creator project during pre-production. Add an explicit license before publishing source publicly.
+The release executable is `target/release/bass-loaded`.
+
+## First-use checklist
+
+1. Copy `config/settings.example.json` to `config/settings.json` if needed.
+2. Run `--list-devices` and set `audio.device` to part of the desired input name, or leave it `null` for the system default.
+3. Keep `input.enabled` and `mascot.enabled` false for a display-only session, or pass `--dry-run` to disable only OS input.
+4. Start the GUI and click several fret cells. The live note, action, mapping table, and string/fret positions should update.
+5. Connect the bass and MIDI pedals, then verify the status fields before playing.
+6. Use only bot/casual/sandbox contexts. Do not use synthetic input in ranked play.
+
+### Wayland input note
+
+The application uses Enigo with X11 and Wayland support. Wayland injection depends on the compositor exposing compatible virtual keyboard/pointer protocols; some desktops, including many GNOME configurations, do not permit this. In that case the app reports the input backend as unavailable while note detection and the fretboard continue working. Use `--dry-run` intentionally, or run a supported X11/wlroots session. The application never requests elevated privileges or bypasses desktop security.
+
+## Profiles
+
+Profiles remain compatible with the original JSON schema:
+
+```json
+{
+  "name": "example",
+  "notes": {
+    "E1": { "action": "key_hold", "key": "w", "label": "Forward" },
+    "A1": { "action": "key_tap_or_hold", "key": "1", "hold_threshold_ms": 150 }
+  },
+  "pedals": {
+    "kick": { "action": "mouse_turn", "direction": "left" },
+    "hihat": { "action": "mouse_turn", "direction": "right" }
+  }
+}
+```
+
+Supported actions are `key_hold`, `key_tap`, `key_tap_or_hold`, and `mouse_turn`. Every shipped profile is parsed and validated by the integration tests. `marvel_rivals.json` and `the_finals.json` are intentionally empty starter profiles until their bindings are configured.
+
+## Tests
+
+The suite covers:
+
+- MIDI/frequency/note-name conversion and all string/fret positions.
+- Synthetic E1 pitch detection and silence rejection.
+- Hold, tap, tap-or-hold, monophonic release, and pedal behavior.
+- MIDI note-on/note-off decoding.
+- Latency window calculations and the G0 average threshold.
+- Settings and all shipped game profiles.
+
+Hardware-dependent behavior still requires an on-device microphone/instrument check; synthetic tests do not claim to validate a specific microphone, MIDI device, game, or compositor.
+
+## Project layout
+
+```text
+src/
+  main.rs       Native egui application and CLI
+  audio.rs      CPAL input and streaming YIN pitch detection
+  music.rs      Note model and four-string fretboard calculations
+  config.rs     Settings/profile schemas and validation
+  mapping.rs    Note/pedal action state machine
+  input.rs      Queue-based Enigo keyboard/mouse worker
+  midi.rs       MIDI pedal reader
+  mascot.rs     WebSocket event bridge
+  telemetry.rs  JSONL logging and latency summaries
+  runtime.rs    Hub orchestration and live GUI snapshots
+tests/          Rust integration tests
+config/         Shared settings and per-game profiles
+legacy/python/  Original implementation, retained for reference
+```
+
+See `docs/architecture.md` for the runtime and threading model.

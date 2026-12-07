@@ -30,7 +30,9 @@ pub struct Action {
     pub label: String,
 }
 
-const fn default_hold_threshold() -> u64 { 150 }
+const fn default_hold_threshold() -> u64 {
+    150
+}
 
 impl Action {
     pub fn validate(&self) -> Result<()> {
@@ -62,9 +64,15 @@ pub trait InputSink: Send {
 pub struct NoopInput;
 
 impl InputSink for NoopInput {
-    fn key_down(&self, key: &str) { log::debug!("dry-run key down: {key}"); }
-    fn key_up(&self, key: &str) { log::debug!("dry-run key up: {key}"); }
-    fn key_tap(&self, key: &str) { log::debug!("dry-run key tap: {key}"); }
+    fn key_down(&self, key: &str) {
+        log::debug!("dry-run key down: {key}");
+    }
+    fn key_up(&self, key: &str) {
+        log::debug!("dry-run key up: {key}");
+    }
+    fn key_tap(&self, key: &str) {
+        log::debug!("dry-run key tap: {key}");
+    }
     fn set_turn(&self, direction: &str, active: bool) {
         log::debug!("dry-run turn {direction}: {active}");
     }
@@ -86,12 +94,26 @@ pub struct MappingEngine {
 
 impl MappingEngine {
     pub fn new(profile: Profile, input: Box<dyn InputSink>, latency: LatencyTracker) -> Self {
-        Self { profile, input, latency, active: HashMap::new() }
+        Self {
+            profile,
+            input,
+            latency,
+            active: HashMap::new(),
+        }
     }
 
-    pub fn profile(&self) -> &Profile { &self.profile }
+    pub fn profile(&self) -> &Profile {
+        &self.profile
+    }
 
-    pub fn latency(&self) -> &LatencyTracker { &self.latency }
+    pub fn set_profile(&mut self, profile: Profile) {
+        self.release_all();
+        self.profile = profile;
+    }
+
+    pub fn latency(&self) -> &LatencyTracker {
+        &self.latency
+    }
 
     pub fn handle_note_event(&mut self, event: &NoteEvent) {
         self.handle_note_event_at(event, Instant::now());
@@ -104,21 +126,33 @@ impl MappingEngine {
         }
 
         let Some(action) = self.profile.notes.get(&event.note.to_string()).cloned() else {
-            if event.onset { self.release_other_notes(None, now); }
+            if event.onset {
+                self.release_other_notes(None, now);
+            }
             return;
         };
-        let Some(key) = action.key.clone() else { return; };
+        let Some(key) = action.key.clone() else {
+            return;
+        };
 
-        if event.onset { self.release_other_notes(Some(event.note), now); }
+        if event.onset {
+            self.release_other_notes(Some(event.note), now);
+        }
 
         match action.kind {
             ActionType::KeyHold => {
                 if !self.active.contains_key(&event.note) {
                     self.input.key_down(&key);
-                    self.active.insert(event.note, ActiveNote {
-                        key, started: now, hold_emitted: true,
-                    });
-                    self.latency.record(event.t_capture, now, event.note, "hold_down");
+                    self.active.insert(
+                        event.note,
+                        ActiveNote {
+                            key,
+                            started: now,
+                            hold_emitted: true,
+                        },
+                    );
+                    self.latency
+                        .record(event.t_capture, now, event.note, "hold_down");
                 }
             }
             ActionType::KeyTap => {
@@ -129,15 +163,21 @@ impl MappingEngine {
             }
             ActionType::KeyTapOrHold => {
                 if event.onset && !self.active.contains_key(&event.note) {
-                    self.active.insert(event.note, ActiveNote {
-                        key, started: now, hold_emitted: false,
-                    });
+                    self.active.insert(
+                        event.note,
+                        ActiveNote {
+                            key,
+                            started: now,
+                            hold_emitted: false,
+                        },
+                    );
                 } else if let Some(active) = self.active.get_mut(&event.note) {
                     let elapsed = now.duration_since(active.started).as_millis() as u64;
                     if !active.hold_emitted && elapsed >= action.hold_threshold_ms {
                         self.input.key_down(&active.key);
                         active.hold_emitted = true;
-                        self.latency.record(event.t_capture, now, event.note, "hold_threshold");
+                        self.latency
+                            .record(event.t_capture, now, event.note, "hold_threshold");
                     }
                 }
             }
@@ -146,7 +186,9 @@ impl MappingEngine {
     }
 
     fn handle_off(&mut self, event: &NoteEvent, now: Instant) {
-        let Some(active) = self.active.remove(&event.note) else { return; };
+        let Some(active) = self.active.remove(&event.note) else {
+            return;
+        };
         let Some(action) = self.profile.notes.get(&event.note.to_string()) else {
             self.input.key_up(&active.key);
             return;
@@ -156,22 +198,40 @@ impl MappingEngine {
             ActionType::KeyTapOrHold if active.hold_emitted => self.input.key_up(&active.key),
             ActionType::KeyTapOrHold => {
                 self.input.key_tap(&active.key);
-                self.latency.record(event.t_capture, now, event.note, "tap_release");
+                self.latency
+                    .record(event.t_capture, now, event.note, "tap_release");
             }
             _ => {}
         }
     }
 
-    fn release_other_notes(&mut self, except: Option<Note>, now: Instant) {
-        let notes: Vec<Note> = self.active.keys().copied()
-            .filter(|note| Some(*note) != except).collect();
+    fn release_other_notes(&mut self, except: Option<Note>, _now: Instant) {
+        let notes: Vec<Note> = self
+            .active
+            .keys()
+            .copied()
+            .filter(|note| Some(*note) != except)
+            .collect();
         for note in notes {
-            self.handle_off(&NoteEvent::off(note, now), now);
+            if let Some(active) = self.active.remove(&note) {
+                let should_key_up =
+                    self.profile
+                        .notes
+                        .get(&note.to_string())
+                        .is_some_and(|action| {
+                            action.kind == ActionType::KeyHold || active.hold_emitted
+                        });
+                if should_key_up {
+                    self.input.key_up(&active.key);
+                }
+            }
         }
     }
 
     pub fn handle_pedal(&self, pedal: &str, pressed: bool) {
-        let Some(action) = self.profile.pedals.get(pedal) else { return; };
+        let Some(action) = self.profile.pedals.get(pedal) else {
+            return;
+        };
         match action.kind {
             ActionType::MouseTurn => {
                 if let Some(direction) = &action.direction {
@@ -179,13 +239,15 @@ impl MappingEngine {
                 }
             }
             ActionType::KeyHold | ActionType::KeyTapOrHold => {
-                if let Some(key) = &action.key {
-                    if pressed { self.input.key_down(key); } else { self.input.key_up(key); }
+                if pressed && let Some(key) = &action.key {
+                    self.input.key_down(key);
+                } else if !pressed && let Some(key) = &action.key {
+                    self.input.key_up(key);
                 }
             }
             ActionType::KeyTap => {
-                if pressed {
-                    if let Some(key) = &action.key { self.input.key_tap(key); }
+                if pressed && let Some(key) = &action.key {
+                    self.input.key_tap(key);
                 }
             }
         }

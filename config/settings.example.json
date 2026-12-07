@@ -5,7 +5,7 @@
     "blocksize": 512,
     "hop_size": 256,
     "channels": 1,
-    "high_pass_hz": 80,
+    "high_pass_hz": 35,
     "latency": "low"
   },
   "pitch": {
@@ -23,7 +23,8 @@
     "hihat_note": 44
   },
   "input": {
-    "backend": "x11",
+    "enabled": true,
+    "backend": "auto",
     "turn_mouse_dx_per_tick": 12,
     "turn_tick_ms": 8
   },
