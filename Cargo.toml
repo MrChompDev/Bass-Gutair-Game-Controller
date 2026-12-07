@@ -1,0 +1,40 @@
+[package]
+name = "bass-loaded"
+version = "0.2.0"
+edition = "2024"
+rust-version = "1.88"
+description = "A low-latency bass guitar controller with a live note and fretboard display"
+license = "MIT"
+
+[lib]
+name = "bass_loaded"
+path = "src/lib.rs"
+
+[[bin]]
+name = "bass-loaded"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1.0"
+cpal = "0.16"
+crossbeam-channel = "0.5"
+ctrlc = "3.4"
+eframe = { version = "0.32.3", default-features = false, features = ["default_fonts", "glow", "wayland", "x11"] }
+enigo = { version = "0.6.1", default-features = false, features = ["wayland", "x11rb"] }
+env_logger = "0.11"
+futures-util = "0.3"
+log = "0.4"
+midir = "0.11"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "2.0"
+tokio = { version = "1.0", features = ["rt-multi-thread", "macros", "net", "sync", "time"] }
+tokio-tungstenite = "0.26"
+
+[dev-dependencies]
+tempfile = "3.10"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true

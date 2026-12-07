@@ -1,0 +1,18 @@
+{
+  "name": "default",
+  "description": "Minimal bench profile for G0 latency and stuck-key checks",
+  "notes": {
+    "E1": { "action": "key_hold", "key": "w", "label": "forward" },
+    "F1": { "action": "key_hold", "key": "a", "label": "left" },
+    "F#1": { "action": "key_hold", "key": "s", "label": "back" },
+    "G1": { "action": "key_hold", "key": "d", "label": "right" },
+    "G#1": { "action": "key_tap", "key": "space", "label": "tap" }
+  },
+  "pedals": {
+    "kick": { "action": "mouse_turn", "direction": "left" },
+    "hihat": { "action": "mouse_turn", "direction": "right" }
+  },
+  "knob": {
+    "off": { "action": "key_tap", "key": "Escape", "label": "menu" }
+  }
+}

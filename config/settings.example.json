@@ -1,0 +1,42 @@
+{
+  "audio": {
+    "device": null,
+    "sample_rate": 48000,
+    "blocksize": 512,
+    "hop_size": 256,
+    "channels": 1,
+    "high_pass_hz": 80,
+    "latency": "low"
+  },
+  "pitch": {
+    "method": "yin",
+    "tolerance_cents": 35,
+    "min_confidence": 0.8,
+    "silence_db": -45,
+    "hold_ms": 120,
+    "retrigger_cooldown_ms": 35
+  },
+  "midi": {
+    "enabled": true,
+    "port_name_contains": null,
+    "kick_note": 36,
+    "hihat_note": 44
+  },
+  "input": {
+    "backend": "x11",
+    "turn_mouse_dx_per_tick": 12,
+    "turn_tick_ms": 8
+  },
+  "mascot": {
+    "enabled": true,
+    "ws_host": "127.0.0.1",
+    "ws_port": 8765,
+    "idle_blink_ms": 3500
+  },
+  "telemetry": {
+    "enabled": true,
+    "log_path": "logs/hub.jsonl",
+    "latency_window": 200
+  },
+  "profile": "config/profiles/default.json"
+}

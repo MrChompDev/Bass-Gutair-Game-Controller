@@ -1,0 +1,30 @@
+{
+  "name": "cs2",
+  "description": "Episode 4 - CS2 casual/community only; never ranked",
+  "game": "Counter-Strike 2",
+  "notes": {
+    "E1":  { "action": "key_hold", "key": "w", "label": "Forward" },
+    "F1":  { "action": "key_hold", "key": "a", "label": "Left" },
+    "F#1": { "action": "key_hold", "key": "s", "label": "Back" },
+    "G1":  { "action": "key_hold", "key": "d", "label": "Right" },
+    "G#1": { "action": "key_tap", "key": "mouse_left", "label": "Shoot" },
+    "A1":  { "action": "key_tap", "key": "r", "label": "Reload" },
+    "A#1": { "action": "key_tap", "key": "e", "label": "Use" },
+    "B1":  { "action": "key_tap", "key": "g", "label": "Drop" },
+    "C2":  { "action": "key_hold", "key": "Control_L", "label": "Crouch" },
+    "C#2": { "action": "key_tap", "key": "space", "label": "Jump" }
+  },
+  "pedals": {
+    "kick":  { "action": "mouse_turn", "direction": "left" },
+    "hihat": { "action": "mouse_turn", "direction": "right" }
+  },
+  "knob": {
+    "off": { "action": "key_tap", "key": "Escape" }
+  },
+  "fallback": {
+    "pedals_as_strafe": {
+      "kick":  { "action": "key_hold", "key": "a" },
+      "hihat": { "action": "key_hold", "key": "d" }
+    }
+  }
+}

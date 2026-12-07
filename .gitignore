@@ -1,0 +1,66 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg
+*.egg-info/
+.eggs/
+dist/
+build/
+pip-wheel-metadata/
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+
+# Test / lint / tooling caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+.cache/
+
+# IDE / editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Local runtime config / secrets
+config/settings.json
+.env
+.env.*
+*.local.json
+
+# Logs / telemetry / bench output
+logs/
+*.log
+*.jsonl
+
+# Captures / media scratch / renders
+captures/
+recordings/
+tmp/
+*.wav
+*.mp3
+*.mp4
+*.mkv
+*.mov
+
+# OS / misc
+Thumbs.db
+desktop.ini
+
+# Mascot host exports / working files (keep source SVGs tracked as needed)
+mascot/assets/*.png
+mascot/assets/export/
+mascot/host/cache/

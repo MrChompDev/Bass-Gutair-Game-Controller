@@ -1,0 +1,13 @@
+{
+  "name": "marvel_rivals",
+  "description": "Episode 5 - Proton verified within 48h of shoot; swap-ready with Finals. Fill after keybind pass.",
+  "game": "Marvel Rivals",
+  "notes": {},
+  "pedals": {
+    "kick":  { "action": "mouse_turn", "direction": "left" },
+    "hihat": { "action": "mouse_turn", "direction": "right" }
+  },
+  "knob": {
+    "off": { "action": "key_tap", "key": "Escape" }
+  }
+}

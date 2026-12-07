@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0B1324"/>
+      <stop offset="100%" stop-color="#1A233A"/>
+    </linearGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#bg)"/>
+  <g stroke="#2A4A6A" stroke-width="1" opacity="0.25">
+    <path d="M0 540 H1920 M960 0 V1080"/>
+  </g>
+  <text x="960" y="560" text-anchor="middle" font-size="48" fill="#5A6A7A" font-family="monospace">BASS-LOADED BG PLACEHOLDER</text>
+</svg>

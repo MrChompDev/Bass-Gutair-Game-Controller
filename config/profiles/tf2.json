@@ -1,0 +1,23 @@
+{
+  "name": "tf2",
+  "description": "Episode 3 - TF2 casual public debut (starter placeholder)",
+  "game": "Team Fortress 2",
+  "notes": {
+    "E1":  { "action": "key_hold", "key": "w", "label": "Forward" },
+    "F1":  { "action": "key_hold", "key": "a", "label": "Left" },
+    "F#1": { "action": "key_hold", "key": "s", "label": "Back" },
+    "G1":  { "action": "key_hold", "key": "d", "label": "Right" },
+    "G#1": { "action": "key_hold", "key": "mouse_left", "label": "Primary fire" },
+    "A1":  { "action": "key_tap", "key": "mouse_right", "label": "Alt fire / zoom" },
+    "A#1": { "action": "key_tap", "key": "g", "label": "Taunt (comedy bind)" },
+    "B1":  { "action": "key_tap", "key": "e", "label": "Call medic / interact" },
+    "C2":  { "action": "key_tap", "key": "r", "label": "Reload" }
+  },
+  "pedals": {
+    "kick":  { "action": "mouse_turn", "direction": "left" },
+    "hihat": { "action": "mouse_turn", "direction": "right" }
+  },
+  "knob": {
+    "off": { "action": "key_tap", "key": "Escape" }
+  }
+}

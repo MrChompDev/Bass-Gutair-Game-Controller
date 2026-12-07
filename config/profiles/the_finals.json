@@ -1,0 +1,13 @@
+{
+  "name": "the_finals",
+  "description": "Episode 6 - Proton verified within 48h of shoot; closer episode. Fill after keybind pass.",
+  "game": "The Finals",
+  "notes": {},
+  "pedals": {
+    "kick":  { "action": "mouse_turn", "direction": "left" },
+    "hihat": { "action": "mouse_turn", "direction": "right" }
+  },
+  "knob": {
+    "off": { "action": "key_tap", "key": "Escape" }
+  }
+}

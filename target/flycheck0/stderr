@@ -1,0 +1,5 @@
+error: can't find bin `bass-loaded` at path `/run/media/danielb/DNB/Code_Projects/Bass_Controller/src/main.rs`
+ --> /run/media/danielb/DNB/Code_Projects/Bass_Controller/Cargo.toml
+error: can't find bin `bass-loaded` at path `/run/media/danielb/DNB/Code_Projects/Bass_Controller/src/main.rs`
+ --> /run/media/danielb/DNB/Code_Projects/Bass_Controller/Cargo.toml
+error: could not compile due to 2 previous target resolution errors

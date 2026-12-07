@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bass-loaded"
+version = "0.1.0"
+description = "Bass guitar to keyboard/mouse game controller hub with mascot bridge"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "sounddevice>=0.5.0",
+  "python-rtmidi>=1.5.8",
+  "python-xlib>=0.33",
+  "websockets>=13.0",
+  "numpy>=1.26",
+]
+
+[project.optional-dependencies]
+aubio = [
+  "aubio>=0.4.9",
+]
+dev = [
+  "pytest>=8.0",
+  "pytest-asyncio>=0.24",
+  "ruff>=0.6",
+]
+
+[project.scripts]
+bass-loaded = "bass_loaded.app:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E501"]

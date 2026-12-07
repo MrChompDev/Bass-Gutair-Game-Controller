@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="500" height="500" viewBox="0 0 500 500">
+  <rect width="500" height="500" fill="none"/>
+  <circle cx="250" cy="250" r="210" fill="#1A233A" stroke="#5A6A7A" stroke-width="12"/>
+  <text x="250" y="265" text-anchor="middle" font-size="42" fill="#FFFFFF" font-family="monospace">BLINK</text>
+</svg>

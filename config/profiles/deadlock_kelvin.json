@@ -1,0 +1,30 @@
+{
+  "name": "deadlock_kelvin",
+  "description": "Episode 2 Kelvin starter profile - E and A strings, frets 0-5",
+  "game": "Deadlock",
+  "settings_required": {
+    "ability_casting": "Instant Cast",
+    "alternate_cast_mode": "Press and Hold",
+    "alternate_cast_hold_s": 0.15
+  },
+  "notes": {
+    "E1":  { "action": "key_hold", "key": "w", "label": "Walk forward" },
+    "F1":  { "action": "key_hold", "key": "a", "label": "Strafe left" },
+    "F#1": { "action": "key_hold", "key": "s", "label": "Walk back" },
+    "G1":  { "action": "key_hold", "key": "d", "label": "Strafe right" },
+    "G#1": { "action": "key_hold", "key": "mouse_left", "label": "Fire (pluck=shot, hold=auto)" },
+    "A1":  { "action": "key_tap_or_hold", "key": "1", "tap_label": "Frost Grenade", "hold_label": "Self-cast Frost Grenade", "hold_threshold_ms": 150 },
+    "A#1": { "action": "key_tap", "key": "2", "label": "Ice Path (create/cancel)" },
+    "B1":  { "action": "key_tap", "key": "3", "label": "Arctic Beam" },
+    "C2":  { "action": "key_tap", "key": "r", "label": "Reload" },
+    "C#2": { "action": "key_tap", "key": "q", "label": "Melee" },
+    "D2":  { "action": "key_hold", "key": "Shift_L", "label": "Dash / Ice Path vertical" }
+  },
+  "pedals": {
+    "kick":  { "action": "mouse_turn", "direction": "left",  "label": "Turn left" },
+    "hihat": { "action": "mouse_turn", "direction": "right", "label": "Turn right" }
+  },
+  "knob": {
+    "off": { "action": "key_tap", "key": "Escape", "label": "Menu / Player Feedback path" }
+  }
+}
