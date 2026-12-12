@@ -12,7 +12,7 @@ enum Command {
     Down(String),
     Up(String),
     Tap(String),
-    Turn(Option<String>),
+    Turn { direction: String, active: bool },
     ReleaseAll,
     Shutdown,
 }
@@ -82,7 +82,10 @@ impl InputSink for InputInjector {
         self.send(Command::Tap(key.to_owned()));
     }
     fn set_turn(&self, direction: &str, active: bool) {
-        self.send(Command::Turn(active.then(|| direction.to_owned())));
+        self.send(Command::Turn {
+            direction: direction.to_owned(),
+            active,
+        });
     }
     fn release_all(&self) {
         self.send(Command::ReleaseAll);
@@ -107,7 +110,7 @@ fn input_worker(rx: Receiver<Command>, ready: Sender<String>, config: InputSetti
     }
 
     let mut pressed = HashSet::new();
-    let mut turning: Option<String> = None;
+    let mut turning = HashSet::new();
     let tick = Duration::from_millis(config.turn_tick_ms.max(1));
     loop {
         match rx.recv_timeout(tick) {
@@ -120,25 +123,38 @@ fn input_worker(rx: Receiver<Command>, ready: Sender<String>, config: InputSetti
             Ok(Command::Tap(key)) => {
                 apply_key(enigo.as_mut(), &key, Direction::Click, &mut pressed)
             }
-            Ok(Command::Turn(direction)) => turning = direction,
-            Ok(Command::ReleaseAll) => release_pressed(enigo.as_mut(), &mut pressed),
+            Ok(Command::Turn { direction, active }) => {
+                if active {
+                    turning.insert(direction);
+                } else {
+                    turning.remove(&direction);
+                }
+            }
+            Ok(Command::ReleaseAll) => {
+                turning.clear();
+                release_pressed(enigo.as_mut(), &mut pressed);
+            }
             Ok(Command::Shutdown) | Err(crossbeam_channel::RecvTimeoutError::Disconnected) => {
                 release_pressed(enigo.as_mut(), &mut pressed);
                 break;
             }
             Err(crossbeam_channel::RecvTimeoutError::Timeout) => {}
         }
-        if let (Some(enigo), Some(direction)) = (enigo.as_mut(), turning.as_deref()) {
-            let dx = if direction == "left" {
-                -config.turn_mouse_dx_per_tick
-            } else {
-                config.turn_mouse_dx_per_tick
-            };
-            if let Err(error) = enigo.move_mouse(dx, 0, Coordinate::Rel) {
+        if let Some(enigo) = enigo.as_mut() {
+            let dx = turning_dx(&turning, config.turn_mouse_dx_per_tick);
+            if dx != 0
+                && let Err(error) = enigo.move_mouse(dx, 0, Coordinate::Rel)
+            {
                 log::warn!("mouse movement failed: {error}");
             }
         }
     }
+}
+
+fn turning_dx(turning: &HashSet<String>, step: i32) -> i32 {
+    let left = i32::from(turning.contains("left"));
+    let right = i32::from(turning.contains("right"));
+    (right - left) * step
 }
 
 fn key_for_name(name: &str) -> Option<Key> {
@@ -218,5 +234,23 @@ fn release_pressed(mut enigo: Option<&mut Enigo>, pressed: &mut HashSet<String>)
     let keys: Vec<String> = pressed.iter().cloned().collect();
     for key in keys {
         apply_key(enigo.as_deref_mut(), &key, Direction::Release, pressed);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn releasing_one_pedal_preserves_the_other_turn_direction() {
+        let mut turning = HashSet::from(["left".to_owned(), "right".to_owned()]);
+        assert_eq!(turning_dx(&turning, 12), 0);
+
+        turning.remove("left");
+        assert_eq!(turning_dx(&turning, 12), 12);
+
+        turning.insert("left".to_owned());
+        turning.remove("right");
+        assert_eq!(turning_dx(&turning, 12), -12);
     }
 }

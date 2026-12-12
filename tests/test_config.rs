@@ -26,7 +26,25 @@ fn every_shipped_profile_loads_and_validates() {
         assert!(!profile.name.is_empty());
         count += 1;
     }
-    assert!(count >= 6, "expected all game profiles to be present");
+    assert!(count >= 7, "expected all game profiles to be present");
+}
+
+#[test]
+fn minecraft_profile_has_complete_hotbar_and_pedal_mappings() {
+    let profile = Profile::load(root().join("config/profiles/minecraft.json")).unwrap();
+    assert_eq!(profile.game, "Minecraft");
+
+    for note in [
+        "E1", "F1", "F#1", "G1", "G#1", "A1", "A#1", "B1", "C2", "C#2", "D2", "D#2", "E2", "F2",
+        "F#2", "G2", "G#2", "A2", "A#2",
+    ] {
+        assert!(profile.notes.contains_key(note), "missing note: {note}");
+    }
+
+    for (pedal, direction) in [("kick", "left"), ("hihat", "right")] {
+        let action = &profile.pedals[pedal];
+        assert_eq!(action.direction.as_deref(), Some(direction));
+    }
 }
 
 #[test]

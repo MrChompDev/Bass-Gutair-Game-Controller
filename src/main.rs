@@ -1,6 +1,7 @@
 use anyhow::{Context, Result, bail};
 use bass_loaded::audio::input_device_names;
 use bass_loaded::config::{Profile, Settings};
+use bass_loaded::midi::input_port_names;
 use bass_loaded::music::STANDARD_BASS;
 use bass_loaded::runtime::{HubHandle, HubRuntime, UiCommand};
 use eframe::egui::{self, Color32, RichText, Vec2};
@@ -15,6 +16,7 @@ struct Args {
     dry_run: bool,
     validate: bool,
     list_devices: bool,
+    list_midi_devices: bool,
 }
 
 fn parse_args() -> Result<Args> {
@@ -35,9 +37,10 @@ fn parse_args() -> Result<Args> {
             "--dry-run" => args.dry_run = true,
             "--validate" => args.validate = true,
             "--list-devices" => args.list_devices = true,
+            "--list-midi-devices" => args.list_midi_devices = true,
             "--help" | "-h" => {
                 println!(
-                    "Bass-Loaded\n\n  --settings PATH\n  --profile PATH\n  --no-ui\n  --dry-run\n  --validate\n  --list-devices"
+                    "Bass-Loaded\n\n  --settings PATH\n  --profile PATH\n  --no-ui\n  --dry-run\n  --validate\n  --list-devices\n  --list-midi-devices"
                 );
                 std::process::exit(0);
             }
@@ -68,6 +71,12 @@ fn main() -> Result<()> {
     let settings = load_settings(&args.settings)?;
     if args.list_devices {
         for name in input_device_names()? {
+            println!("{name}");
+        }
+        return Ok(());
+    }
+    if args.list_midi_devices {
+        for name in input_port_names()? {
             println!("{name}");
         }
         return Ok(());
@@ -121,6 +130,7 @@ impl BassApp {
                 "deadlock_kelvin".into(),
                 "cs2".into(),
                 "tf2".into(),
+                "minecraft".into(),
                 "marvel_rivals".into(),
                 "the_finals".into(),
             ],
@@ -272,6 +282,19 @@ impl eframe::App for BassApp {
                 ui.label(format!("Input: {}", snapshot.input_status));
                 ui.label(format!("Mascot: {}", snapshot.mascot_status));
             });
+            ui.label(format!(
+                "Pedals: kick {} | hi-hat {}",
+                if snapshot.kick_active {
+                    "PRESSED"
+                } else {
+                    "released"
+                },
+                if snapshot.hihat_active {
+                    "PRESSED"
+                } else {
+                    "released"
+                }
+            ));
             ui.label(format!(
                 "Latency avg: {:.1} ms | G0 pass: {}",
                 snapshot.latency.avg_ms.unwrap_or(0.0),

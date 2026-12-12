@@ -18,7 +18,7 @@
   },
   "midi": {
     "enabled": true,
-    "port_name_contains": null,
+    "port_name_contains": "DTX",
     "kick_note": 36,
     "hihat_note": 44
   },

@@ -197,7 +197,7 @@ impl PitchDetector {
             }
         }
         let tau = selected.or_else(|| {
-            (min_lag..=self.tau_max)
+            (min_lag..self.tau_max)
                 .min_by(|left, right| self.cmnd[*left].total_cmp(&self.cmnd[*right]))
         })?;
         let confidence = (1.0 - self.cmnd[tau]).clamp(0.0, 1.0);

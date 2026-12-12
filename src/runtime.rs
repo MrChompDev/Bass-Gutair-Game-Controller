@@ -36,6 +36,8 @@ pub struct UiSnapshot {
     pub last_action: String,
     pub audio_status: String,
     pub midi_status: String,
+    pub kick_active: bool,
+    pub hihat_active: bool,
     pub input_status: String,
     pub mascot_status: String,
     pub latency: LatencySummary,
@@ -196,8 +198,7 @@ impl HubRuntime {
                 }
                 recv(self.pedal_rx) -> event => {
                     if let Ok(event) = event {
-                        self.mapper.handle_pedal(event.pedal, event.pressed);
-                        self.logger.log("midi_pedal", &event);
+                        self.process_pedal(event);
                     }
                 }
                 recv(self.commands) -> command => {
@@ -211,6 +212,27 @@ impl HubRuntime {
             }
         }
         self.shutdown();
+    }
+
+    fn process_pedal(&mut self, event: PedalEvent) {
+        self.mapper.handle_pedal(event.pedal, event.pressed);
+        self.logger.log("midi_pedal", &event);
+
+        let mut state = self.snapshot.write().unwrap();
+        match event.pedal {
+            "kick" => state.kick_active = event.pressed,
+            "hihat" => state.hihat_active = event.pressed,
+            _ => {}
+        }
+        state.last_action = format!(
+            "{} {}",
+            if event.pedal == "kick" {
+                "Kick"
+            } else {
+                "Hi-hat"
+            },
+            if event.pressed { "pressed" } else { "released" }
+        );
     }
 
     fn process_note(&mut self, event: NoteEvent) {

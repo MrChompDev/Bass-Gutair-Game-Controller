@@ -1,0 +1,37 @@
+{
+  "name": "minecraft",
+  "description": "Minecraft Java Edition — bass-driven movement, mining, building, and inventory",
+  "game": "Minecraft",
+  "settings_required": {
+    "note": "Designed for Minecraft Java Edition default keybinds. Adjust keys to match your in-game controls.",
+    "mouse_sensitivity": "Lower in-game sensitivity if pedal turning feels too fast"
+  },
+  "notes": {
+    "E1":  { "action": "key_hold", "key": "w", "label": "Walk forward" },
+    "F1":  { "action": "key_hold", "key": "a", "label": "Strafe left" },
+    "F#1": { "action": "key_hold", "key": "s", "label": "Walk backward" },
+    "G1":  { "action": "key_hold", "key": "d", "label": "Strafe right" },
+    "G#1": { "action": "key_hold", "key": "mouse_left", "label": "Mine / attack (hold to keep mining)" },
+    "A1":  { "action": "key_tap", "key": "mouse_right", "label": "Place block / use item" },
+    "A#1": { "action": "key_hold", "key": "space", "label": "Jump / fly up (hold for swimming)" },
+    "B1":  { "action": "key_hold", "key": "Shift_L", "label": "Sneak / descend" },
+    "C2":  { "action": "key_tap", "key": "e", "label": "Open inventory" },
+    "C#2": { "action": "key_tap", "key": "q", "label": "Drop item" },
+    "D2":  { "action": "key_tap", "key": "1", "label": "Hotbar slot 1" },
+    "D#2": { "action": "key_tap", "key": "2", "label": "Hotbar slot 2" },
+    "E2":  { "action": "key_tap", "key": "3", "label": "Hotbar slot 3" },
+    "F2":  { "action": "key_tap", "key": "4", "label": "Hotbar slot 4" },
+    "F#2": { "action": "key_tap", "key": "5", "label": "Hotbar slot 5" },
+    "G2":  { "action": "key_tap", "key": "6", "label": "Hotbar slot 6" },
+    "G#2": { "action": "key_tap", "key": "7", "label": "Hotbar slot 7" },
+    "A2":  { "action": "key_tap", "key": "8", "label": "Hotbar slot 8" },
+    "A#2": { "action": "key_tap", "key": "9", "label": "Hotbar slot 9" }
+  },
+  "pedals": {
+    "kick":  { "action": "mouse_turn", "direction": "left",  "label": "Turn left" },
+    "hihat": { "action": "mouse_turn", "direction": "right", "label": "Turn right" }
+  },
+  "knob": {
+    "off": { "action": "key_tap", "key": "Escape", "label": "Menu / pause" }
+  }
+}

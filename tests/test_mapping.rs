@@ -54,16 +54,28 @@ fn profile() -> Profile {
             ("A1".into(), action(ActionType::KeyTap, "1")),
             ("B1".into(), action(ActionType::KeyTapOrHold, "3")),
         ]),
-        pedals: BTreeMap::from([(
-            "kick".into(),
-            Action {
-                kind: ActionType::MouseTurn,
-                key: None,
-                direction: Some("left".into()),
-                hold_threshold_ms: 150,
-                label: String::new(),
-            },
-        )]),
+        pedals: BTreeMap::from([
+            (
+                "kick".into(),
+                Action {
+                    kind: ActionType::MouseTurn,
+                    key: None,
+                    direction: Some("left".into()),
+                    hold_threshold_ms: 150,
+                    label: String::new(),
+                },
+            ),
+            (
+                "hihat".into(),
+                Action {
+                    kind: ActionType::MouseTurn,
+                    key: None,
+                    direction: Some("right".into()),
+                    hold_threshold_ms: 150,
+                    label: String::new(),
+                },
+            ),
+        ]),
         knob: BTreeMap::new(),
         extra: BTreeMap::new(),
     }
@@ -148,4 +160,22 @@ fn pedal_turn_starts_and_stops() {
     engine.handle_pedal("kick", true);
     engine.handle_pedal("kick", false);
     assert_eq!(input.events(), ["turn:left:true", "turn:left:false"]);
+}
+
+#[test]
+fn both_dtx_pedals_emit_independent_turn_events() {
+    let (engine, input) = engine();
+    engine.handle_pedal("kick", true);
+    engine.handle_pedal("hihat", true);
+    engine.handle_pedal("kick", false);
+    engine.handle_pedal("hihat", false);
+    assert_eq!(
+        input.events(),
+        [
+            "turn:left:true",
+            "turn:right:true",
+            "turn:left:false",
+            "turn:right:false"
+        ]
+    );
 }

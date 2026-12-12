@@ -46,8 +46,9 @@ cargo clippy --all-targets -- -D warnings
 # Validate the selected settings/profile without opening devices.
 cargo run --release -- --validate
 
-# Enumerate audio input devices.
+# Enumerate audio and MIDI input devices.
 cargo run --release -- --list-devices
+cargo run --release -- --list-midi-devices
 ```
 
 ## Run
@@ -78,6 +79,12 @@ The release executable is `target/release/bass-loaded`.
 4. Start the GUI and click several fret cells. The live note, action, mapping table, and string/fret positions should update.
 5. Connect the bass and MIDI pedals, then verify the status fields before playing.
 6. Use only bot/casual/sandbox contexts. Do not use synthetic input in ranked play.
+
+### Yamaha DTX pedals
+
+The shipped settings select the port containing `DTX` instead of the virtual `Midi Through` port. With no explicit port filter, automatic selection prefers a DTX and then other physical devices over virtual ports. Run `cargo run --release -- --list-midi-devices` to confirm the port name.
+
+The DTX kick uses note **36**, and the hi-hat foot switch uses note **44**. Note-on, note-off, and zero-velocity note-off messages are accepted on every MIDI channel, including the DTX's channel 10. Continuous hi-hat position data on **CC4** is intentionally ignored. The GUI shows independent pressed/released indicators for both pedals; releasing one pedal does not cancel turning from the other.
 
 ### Wayland input note
 

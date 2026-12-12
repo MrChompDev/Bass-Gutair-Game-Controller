@@ -55,32 +55,62 @@ impl MidiPedals {
     }
 }
 
+pub fn input_port_names() -> Result<Vec<String>> {
+    let input = MidiInput::new("bass-loaded-midi-probe").context("creating MIDI input")?;
+    Ok(input
+        .ports()
+        .iter()
+        .map(|port| {
+            input
+                .port_name(port)
+                .unwrap_or_else(|_| "unknown MIDI input".into())
+        })
+        .collect())
+}
+
 fn select_port(
     input: &MidiInput,
     ports: &[midir::MidiInputPort],
     requested: Option<&str>,
 ) -> Result<usize> {
+    let names: Vec<String> = ports
+        .iter()
+        .map(|port| input.port_name(port).unwrap_or_default())
+        .collect();
+    select_port_index(&names, requested)
+}
+
+fn select_port_index(names: &[String], requested: Option<&str>) -> Result<usize> {
+    if names.is_empty() {
+        bail!("no MIDI input ports found");
+    }
     if let Some(requested) = requested.filter(|name| !name.is_empty()) {
         let needle = requested.to_lowercase();
-        for (index, port) in ports.iter().enumerate() {
-            if input
-                .port_name(port)
-                .unwrap_or_default()
-                .to_lowercase()
-                .contains(&needle)
-            {
-                return Ok(index);
-            }
-        }
-        bail!("no MIDI port contains '{requested}'");
+        return names
+            .iter()
+            .position(|name| name.to_lowercase().contains(&needle))
+            .with_context(|| format!("no MIDI port contains '{requested}'"));
     }
-    Ok(0)
+
+    // Never default to a virtual router when a physical controller is present.
+    // Prefer the DTX explicitly, then fall back to the first non-virtual port.
+    Ok(names
+        .iter()
+        .position(|name| name.to_lowercase().contains("dtx"))
+        .or_else(|| {
+            names.iter().position(|name| {
+                let name = name.to_lowercase();
+                !name.contains("midi through") && !name.starts_with("pipewire")
+            })
+        })
+        .unwrap_or(0))
 }
 
 fn decode_message(message: &[u8], kick: u8, hihat: u8) -> Option<PedalEvent> {
     if message.len() < 3 {
         return None;
     }
+    // Mask off the channel: the DTX transmits drum notes on channel 10.
     let command = message[0] & 0xf0;
     let note = message[1];
     let velocity = message[2];
@@ -109,17 +139,57 @@ mod tests {
     use super::*;
 
     #[test]
-    fn decodes_note_on_off_and_zero_velocity() {
-        assert_eq!(
-            decode_message(&[0x90, 36, 100], 36, 44).unwrap().pedal,
-            "kick"
-        );
-        assert!(decode_message(&[0x90, 36, 100], 36, 44).unwrap().pressed);
-        assert!(!decode_message(&[0x90, 36, 0], 36, 44).unwrap().pressed);
-        assert_eq!(
-            decode_message(&[0x80, 44, 0], 36, 44).unwrap().pedal,
-            "hihat"
-        );
-        assert!(decode_message(&[0x90, 40, 100], 36, 44).is_none());
+    fn decodes_dtx_kick_on_channel_ten() {
+        let event = decode_message(&[0x99, 36, 100], 36, 44).unwrap();
+        assert_eq!(event.pedal, "kick");
+        assert!(event.pressed);
+        assert_eq!(event.note, 36);
+        assert_eq!(event.velocity, 100);
+        assert!(!decode_message(&[0x99, 36, 0], 36, 44).unwrap().pressed);
+    }
+
+    #[test]
+    fn decodes_dtx_hihat_press_and_release() {
+        let pressed = decode_message(&[0x99, 44, 52], 36, 44).unwrap();
+        assert_eq!(pressed.pedal, "hihat");
+        assert!(pressed.pressed);
+        assert!(!decode_message(&[0x99, 44, 0], 36, 44).unwrap().pressed);
+        assert!(!decode_message(&[0x89, 44, 0], 36, 44).unwrap().pressed);
+    }
+
+    #[test]
+    fn ignores_dtx_hihat_position_and_unmapped_messages() {
+        assert!(decode_message(&[0xb9, 4, 127], 36, 44).is_none());
+        assert!(decode_message(&[0x99, 40, 100], 36, 44).is_none());
+        assert!(decode_message(&[0x99, 36], 36, 44).is_none());
+    }
+
+    #[test]
+    fn automatic_selection_prefers_the_dtx_over_virtual_ports() {
+        let names = vec![
+            "Midi Through:Midi Through Port-0".into(),
+            "DTX Drums:DTX Drums MIDI 1".into(),
+            "PipeWire-System:input".into(),
+        ];
+        assert_eq!(select_port_index(&names, None).unwrap(), 1);
+    }
+
+    #[test]
+    fn automatic_selection_skips_virtual_ports_for_other_hardware() {
+        let names = vec![
+            "Midi Through:Midi Through Port-0".into(),
+            "Other USB Drum Kit:MIDI 1".into(),
+        ];
+        assert_eq!(select_port_index(&names, None).unwrap(), 1);
+    }
+
+    #[test]
+    fn explicit_port_selection_still_wins() {
+        let names = vec![
+            "DTX Drums:DTX Drums MIDI 1".into(),
+            "Other USB Drum Kit:MIDI 1".into(),
+        ];
+        assert_eq!(select_port_index(&names, Some("other usb")).unwrap(), 1);
+        assert!(select_port_index(&names, Some("missing")).is_err());
     }
 }
