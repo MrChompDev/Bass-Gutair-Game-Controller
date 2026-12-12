@@ -67,6 +67,9 @@ cargo run --release -- --no-ui
 cargo run --release -- \
   --settings config/settings.json \
   --profile config/profiles/deadlock_kelvin.json
+
+# Minecraft
+cargo run --release -- --profile config/profiles/minecraft.json
 ```
 
 The release executable is `target/release/bass-loaded`.

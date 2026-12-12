@@ -175,6 +175,29 @@ impl eframe::App for BassApp {
         });
 
         egui::CentralPanel::default().show(ctx, |ui| {
+            if snapshot.input_status.starts_with("unavailable") {
+                egui::Frame::new()
+                    .fill(Color32::from_rgb(180, 40, 40))
+                    .inner_margin(12.0)
+                    .show(ui, |ui| {
+                        ui.label(
+                            RichText::new("⚠ INPUT INJECTION UNAVAILABLE")
+                                .strong()
+                                .size(18.0)
+                                .color(Color32::WHITE),
+                        );
+                        ui.label(
+                            RichText::new(
+                                "Keys and mouse will NOT reach Minecraft or other games.\n\
+                                Your Wayland compositor does not allow synthetic input.\n\
+                                Solutions: (1) Run in an X11 session, or (2) Use a wlroots-based compositor (Sway, Hyprland) that supports virtual keyboard/pointer protocols.",
+                            )
+                            .color(Color32::WHITE),
+                        );
+                    });
+                ui.add_space(8.0);
+            }
+
             ui.heading("Live note");
             ui.horizontal(|ui| {
                 ui.label(
@@ -279,7 +302,14 @@ impl eframe::App for BassApp {
             ui.horizontal(|ui| {
                 ui.label(format!("Audio: {}", snapshot.audio_status));
                 ui.label(format!("MIDI: {}", snapshot.midi_status));
-                ui.label(format!("Input: {}", snapshot.input_status));
+                let input_color = if snapshot.input_status.starts_with("unavailable") {
+                    Color32::RED
+                } else if snapshot.input_status == "enabled" {
+                    Color32::GREEN
+                } else {
+                    Color32::GRAY
+                };
+                ui.colored_label(input_color, format!("Input: {}", snapshot.input_status));
                 ui.label(format!("Mascot: {}", snapshot.mascot_status));
             });
             ui.label(format!(

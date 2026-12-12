@@ -97,7 +97,11 @@ fn input_worker(rx: Receiver<Command>, ready: Sender<String>, config: InputSetti
         match Enigo::new(&Settings::default()) {
             Ok(enigo) => Some(enigo),
             Err(error) => {
-                let _ = ready.send(format!("unavailable: {error}"));
+                let msg = format!("unavailable: {error}");
+                log::error!("{msg}");
+                log::error!("Keyboard/mouse injection is DISABLED. Your Wayland compositor does not support the required virtual input protocols.");
+                log::error!("Solutions: (1) Log into an X11 session, or (2) Use a wlroots-based compositor (Sway, Hyprland) with virtual keyboard/pointer support.");
+                let _ = ready.send(msg);
                 None
             }
         }
@@ -106,6 +110,7 @@ fn input_worker(rx: Receiver<Command>, ready: Sender<String>, config: InputSetti
         None
     };
     if enigo.is_some() {
+        log::info!("Input injection enabled; keys and mouse will reach applications");
         let _ = ready.send("enabled".to_owned());
     }
 
@@ -191,6 +196,14 @@ fn key_for_name(name: &str) -> Option<Key> {
     })
 }
 
+fn mouse_button_for_name(name: &str) -> Option<Button> {
+    match name {
+        "mouse_left" => Some(Button::Left),
+        "mouse_right" => Some(Button::Right),
+        _ => None,
+    }
+}
+
 fn apply_key(
     enigo: Option<&mut Enigo>,
     name: &str,
@@ -207,9 +220,9 @@ fn apply_key(
         return;
     }
 
-    let result = if name == "mouse_left" {
+    let result = if let Some(button) = mouse_button_for_name(name) {
         enigo
-            .button(Button::Left, direction)
+            .button(button, direction)
             .map_err(|error| error.to_string())
     } else if let Some(key) = key_for_name(name) {
         enigo.key(key, direction).map_err(|error| error.to_string())
@@ -240,6 +253,13 @@ fn release_pressed(mut enigo: Option<&mut Enigo>, pressed: &mut HashSet<String>)
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn minecraft_mouse_buttons_are_supported() {
+        assert_eq!(mouse_button_for_name("mouse_left"), Some(Button::Left));
+        assert_eq!(mouse_button_for_name("mouse_right"), Some(Button::Right));
+        assert_eq!(mouse_button_for_name("w"), None);
+    }
 
     #[test]
     fn releasing_one_pedal_preserves_the_other_turn_direction() {
